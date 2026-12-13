@@ -1,0 +1,51 @@
+六路温度检测器  |  Arduino IDE 实测版
+
+先解压整个压缩包，保留两个同名工程目录中的所有 .h 文件。
+从原始 WiFi 版升级到档内实时曲线版时，需要分别给两块板上传程序。
+如果已经烧过配套的波形版，单独移除网站的演示模式无需重烧。
+
+一、比赛现场网络
+
+只用手机看 ESP 自带页面，可以不配置电脑。使用 ESP 热点版，按原说明连接 Detector-ESP01S，
+打开 http://192.168.4.1/ 。这个地址显示的是 ESP 本地页面。
+
+使用电脑上的系统总览时，不需要内网穿透，也不需要公网。
+电脑和 ESP-01S 连入同一个允许终端互访的 2.4 GHz 路由器或热点。
+若校园网需要网页认证或隔离设备，建议使用获准的独立路由器。
+只有电脑自己能访问 127.0.0.1，ESP 不能把它当作上传目标。
+
+二、配置电脑网站
+
+1. 在电脑上运行 ipconfig，查看所连网络的 IPv4 地址。以下假设为 192.168.1.100。
+2. 在完整网站项目中，若没有 .env，请把 .env.example 复制为 .env。
+   将 HOST_IP 改为电脑的实际 IPv4，设置 PORT=8000，添加一行 READ_TOKEN=自行生成的独立随机密钥。
+   请把示例文字替换为实际值。生成方法与专用网络设置见 docs/NETWORK_DEPLOYMENT.md。
+3. 停止旧服务后，双击 start_windows.bat 启动。浏览器访问 http://192.168.1.100:8000/
+   按提示输入 READ_TOKEN。在同一网络的另一台设备访问 http://192.168.1.100:8000/api/health
+   确认能看到 ok 为 true。所有示例 IP 均须换成实际地址。
+4. 上传密钥取自网站项目的 data/upload.key。若 .env 中设置了 UPLOAD_TOKEN，以该值为准。
+   保持查询密钥和上传密钥不同。请勿把带有密钥的工程、截图或固件发给其他人。
+
+三、用 Arduino IDE 打开两套工程
+
+ESP-01S 网关  →  firmware/esp01s_gateway/esp01s_gateway.ino
+在 Arduino IDE 的首选项里，把下列地址加入附加开发板管理器网址，保留已有地址。
+https://arduino.esp8266.com/stable/package_esp8266com_index.json
+在开发板管理器安装 esp8266 3.1.2，在库管理器安装 ArduinoJson 6.21.5。
+选择 Generic ESP8266 Module、1 MB（FS none）、DOUT、80 MHz。
+用电脑平台时，先在 .ino 顶部填写下面四项，再编译上传。
+  WIFI_SSID       路由器或热点名称
+  WIFI_PASSWORD   对应网络密码
+  UPLOAD_URL      http://192.168.1.100:8000/api/v1/readings
+  UPLOAD_TOKEN    上一步取得的上传密钥，直接填密钥，不加 Bearer 前缀
+波形地址会自动生成。预编译的 AP_only.bin 未配置电脑上传，只适合热点本地查看。
+
+Arduino Uno 测量板  →  firmware/detector_wifi/detector_wifi.ino
+选择 Arduino Uno 和对应的串口，编译上传。已用 Arduino AVR Boards 1.8.8 编译。
+保留原接线，烧录前先阅读 firmware/烧录与联调.md 和原接线说明。
+
+四、检查测量
+
+电脑网站收到首个快照后会显示设备编号。依次测量 10 ℃、30 ℃、60 ℃，每档约 8 秒。
+点击 IN1 至 IN6 查看所选通道的时间电压曲线。测完一档后，图下会显示对应平均值。
+若有平均读数但没有曲线，请按 firmware/烧录与联调.md 中的现场核验步骤检查。

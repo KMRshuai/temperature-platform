@@ -1,0 +1,11 @@
+.git
+.env
+.env.*
+data
+.venv
+node_modules
+**/node_modules
+**/__pycache__
+**/*.pyc
+*.zip
+wheels
